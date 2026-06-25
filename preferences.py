@@ -2,6 +2,40 @@
 
 import bpy
 from bpy.types import AddonPreferences
+import threading
+import time
+import urllib.request
+
+# Cache for Ollama status to prevent blocking the UI thread
+_ollama_status_cache = {
+    "is_running": True,  # Default to True so initial load doesn't lock or immediately grey out
+    "last_checked": 0.0,
+    "checking": False
+}
+
+
+def _check_ollama_async(url: str):
+    """Run Ollama connection check in a background thread."""
+    global _ollama_status_cache
+    if _ollama_status_cache["checking"]:
+        return
+        
+    _ollama_status_cache["checking"] = True
+    
+    def worker():
+        try:
+            req = urllib.request.Request(url, method="GET")
+            with urllib.request.urlopen(req, timeout=1.5) as response:
+                status = response.status_code == 200 or response.getcode() == 200
+        except Exception:
+            status = False
+        
+        _ollama_status_cache["is_running"] = status
+        _ollama_status_cache["last_checked"] = time.time()
+        _ollama_status_cache["checking"] = False
+        
+    thread = threading.Thread(target=worker, daemon=True)
+    thread.start()
 
 from .constants import (
     DEFAULT_CAPTURE_RESOLUTION,
@@ -11,6 +45,8 @@ from .constants import (
     MIN_API_TIMEOUT,
     MAX_API_TIMEOUT,
     DEFAULT_OLLAMA_URL,
+    DEFAULT_MODELS,
+    ProviderType,
 )
 
 
@@ -25,6 +61,9 @@ class OBJNamerPreferences(AddonPreferences):
         description="Select the AI provider for object naming",
         items=[
             ('ollama', "Ollama (Local)", "Use local Ollama with LLaVA - no API key needed", 0),
+            ('openai', "OpenAI GPT-4o", "Use OpenAI GPT-4o Vision API - requires API key", 1),
+            ('anthropic', "Anthropic Claude", "Use Anthropic Claude Vision API - requires API key", 2),
+            ('gemini', "Google Gemini", "Use Google Gemini Vision API - requires API key", 3),
         ],
         default='ollama'
     )
@@ -89,7 +128,49 @@ class OBJNamerPreferences(AddonPreferences):
     ollama_model: bpy.props.StringProperty(
         name="Ollama Model",
         description="Vision model to use (e.g., llava:13b, llava:7b)",
-        default="llava:13b"
+        default=DEFAULT_MODELS[ProviderType.OLLAMA]
+    )
+    
+    # OpenAI settings
+    openai_api_key: bpy.props.StringProperty(
+        name="API Key",
+        description="OpenAI API Key",
+        default="",
+        subtype='PASSWORD'
+    )
+    
+    openai_model: bpy.props.StringProperty(
+        name="Model",
+        description="OpenAI model to use",
+        default=DEFAULT_MODELS[ProviderType.OPENAI]
+    )
+    
+    # Anthropic settings
+    anthropic_api_key: bpy.props.StringProperty(
+        name="API Key",
+        description="Anthropic API Key",
+        default="",
+        subtype='PASSWORD'
+    )
+    
+    anthropic_model: bpy.props.StringProperty(
+        name="Model",
+        description="Anthropic model to use",
+        default=DEFAULT_MODELS[ProviderType.ANTHROPIC]
+    )
+    
+    # Gemini settings
+    gemini_api_key: bpy.props.StringProperty(
+        name="API Key",
+        description="Google Gemini API Key",
+        default="",
+        subtype='PASSWORD'
+    )
+    
+    gemini_model: bpy.props.StringProperty(
+        name="Model",
+        description="Gemini model to use",
+        default=DEFAULT_MODELS[ProviderType.GEMINI]
     )
     
     # Capture settings
@@ -146,6 +227,12 @@ class OBJNamerPreferences(AddonPreferences):
         # Provider-specific settings
         if self.provider == 'ollama':
             self._draw_ollama_settings(layout)
+        elif self.provider == 'openai':
+            self._draw_openai_settings(layout)
+        elif self.provider == 'anthropic':
+            self._draw_anthropic_settings(layout)
+        elif self.provider == 'gemini':
+            self._draw_gemini_settings(layout)
         
         # Naming style settings
         layout.separator()
@@ -202,21 +289,49 @@ class OBJNamerPreferences(AddonPreferences):
         if not is_running:
             box.label(text="Run 'ollama serve' in terminal", icon='INFO')
             box.label(text="Then pull a vision model: 'ollama pull llava:13b'", icon='INFO')
+            
+    def _draw_openai_settings(self, layout):
+        """Draw OpenAI-specific settings."""
+        box = layout.box()
+        box.label(text="OpenAI Settings", icon='WORLD')
+        box.prop(self, "openai_api_key")
+        box.prop(self, "openai_model")
+        
+    def _draw_anthropic_settings(self, layout):
+        """Draw Anthropic-specific settings."""
+        box = layout.box()
+        box.label(text="Anthropic Settings", icon='WORLD')
+        box.prop(self, "anthropic_api_key")
+        box.prop(self, "anthropic_model")
+        
+    def _draw_gemini_settings(self, layout):
+        """Draw Gemini-specific settings."""
+        box = layout.box()
+        box.label(text="Google Gemini Settings", icon='WORLD')
+        box.prop(self, "gemini_api_key")
+        box.prop(self, "gemini_model")
     
     def _check_ollama_status(self) -> bool:
-        """Check if Ollama server is running."""
-        try:
-            # import requests
-            # response = requests.get(f"{self.ollama_base_url}/api/tags", timeout=2)
-            # return response.status_code == 200
-            return True
-        except:
-            return False
+        """Check if Ollama server is running without blocking the UI thread."""
+        global _ollama_status_cache
+        url = f"{self.ollama_base_url}/api/tags"
+        
+        # If cache is older than 5 seconds, trigger a background check
+        if time.time() - _ollama_status_cache["last_checked"] > 5.0:
+            _check_ollama_async(url)
+            
+        return _ollama_status_cache["is_running"]
     
     def is_provider_configured(self) -> bool:
         """Check if the selected provider is properly configured."""
         if self.provider == 'ollama':
             return self._check_ollama_status()
+        elif self.provider == 'openai':
+            return bool(self.openai_api_key and len(self.openai_api_key) > 10)
+        elif self.provider == 'anthropic':
+            return bool(self.anthropic_api_key and len(self.anthropic_api_key) > 10)
+        elif self.provider == 'gemini':
+            return bool(self.gemini_api_key and len(self.gemini_api_key) > 10)
         return False
 
 

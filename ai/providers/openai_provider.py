@@ -1,5 +1,8 @@
-"""OpenAI provider for GPT-4o Vision."""
+"""OpenAI provider for GPT-4o Vision using direct REST API calls."""
 
+import json
+import urllib.request
+import urllib.error
 from typing import Optional, Dict, List
 
 from ..base_provider import BaseAIProvider, AIResponse, AIBatchResponse
@@ -8,7 +11,7 @@ from ...constants import ProviderType
 
 
 class OpenAIProvider(BaseAIProvider):
-    """OpenAI GPT-4o Vision provider."""
+    """OpenAI GPT-4o Vision provider using direct REST API calls."""
     
     @property
     def default_model(self) -> str:
@@ -20,20 +23,16 @@ class OpenAIProvider(BaseAIProvider):
         Initialize the OpenAI provider.
         
         Args:
-            config: Configuration dictionary containing:
-                - api_key: OpenAI API key (required)
-                - model: Model to use (default: gpt-4o)
-                - naming_style: Naming style enum value
-                - timeout: Request timeout in seconds
+            config: Configuration dictionary
         """
         super().__init__(config)
     
-    def analyze_image(self, image_data: bytes) -> AIResponse:
+    def analyze_images(self, images: Dict[str, bytes]) -> AIResponse:
         """
-        Send image to OpenAI GPT-4o for analysis.
+        Send images to OpenAI GPT-4o for analysis.
         
         Args:
-            image_data: Raw image bytes (PNG format)
+            images: Dictionary mapping angle name to PNG bytes
             
         Returns:
             AIResponse with suggested name
@@ -45,72 +44,83 @@ class OpenAIProvider(BaseAIProvider):
         if not self.is_configured():
             raise APIKeyMissingError("OpenAI API key is not configured")
         
-        try:
-            import openai
-        except ImportError:
-            raise AIProviderError(
-                "OpenAI package not installed. "
-                "Install it with: pip install openai"
-            )
-        
-        # Encode image to base64
-        image_base64 = self._encode_image_base64(image_data)
+        if not images:
+            raise AIProviderError("No images provided for analysis")
         
         # Build the prompt
-        prompt = self._build_prompt(self.naming_style)
+        if len(images) > 1:
+            prompt = self._build_multi_angle_prompt(self.naming_style)
+        else:
+            prompt = self._build_prompt(self.naming_style)
+        
+        # Build the content array with prompt and all images
+        content_parts = [{"type": "text", "text": prompt}]
+        
+        for angle, image_data in images.items():
+            image_base64 = self._encode_image_base64(image_data)
+            content_parts.append({
+                "type": "image_url",
+                "image_url": {
+                    "url": f"data:image/png;base64,{image_base64}",
+                    "detail": "low"
+                }
+            })
+        
+        # Build payload
+        url = "https://api.openai.com/v1/chat/completions"
+        headers = {
+            "Content-Type": "application/json",
+            "Authorization": f"Bearer {self.api_key}"
+        }
+        data = {
+            "model": self.model,
+            "messages": [
+                {
+                    "role": "user",
+                    "content": content_parts
+                }
+            ],
+            "max_completion_tokens": 2048
+        }
         
         try:
-            client = openai.OpenAI(api_key=self.api_key)
-            
-            response = client.chat.completions.create(
-                model=self.model,
-                messages=[
-                    {
-                        "role": "user",
-                        "content": [
-                            {
-                                "type": "text",
-                                "text": prompt
-                            },
-                            {
-                                "type": "image_url",
-                                "image_url": {
-                                    "url": f"data:image/png;base64,{image_base64}",
-                                    "detail": "low"  # Use low detail for efficiency
-                                }
-                            }
-                        ]
-                    }
-                ],
-                max_tokens=100,
-                timeout=self.timeout
+            req = urllib.request.Request(
+                url,
+                data=json.dumps(data).encode("utf-8"),
+                headers=headers,
+                method="POST"
             )
-            
-            suggested_name = response.choices[0].message.content.strip()
-            suggested_name = self._clean_response(suggested_name)
-            
-            if not suggested_name:
-                raise APIRequestFailedError("OpenAI returned empty response")
-            
-            return AIResponse(
-                suggested_name=suggested_name,
-                raw_response=response.model_dump() if hasattr(response, 'model_dump') else None
-            )
-            
-        except openai.APIConnectionError:
-            raise APIRequestFailedError(
-                "Failed to connect to OpenAI. Please check your internet connection."
-            )
-        except openai.RateLimitError:
-            raise APIRequestFailedError(
-                "OpenAI rate limit exceeded. Please wait and try again."
-            )
-        except openai.APIStatusError as e:
-            raise APIRequestFailedError(f"OpenAI API error: {str(e)}")
+            with urllib.request.urlopen(req, timeout=self.timeout) as response:
+                result = json.loads(response.read().decode("utf-8"))
+                suggested_name = result["choices"][0]["message"]["content"].strip()
+                suggested_name = self._clean_response(suggested_name)
+                
+                if not suggested_name:
+                    raise APIRequestFailedError("OpenAI returned empty response")
+                
+                return AIResponse(
+                    suggested_name=suggested_name,
+                    raw_response=result,
+                    angles_used=list(images.keys())
+                )
+                
+        except urllib.error.HTTPError as e:
+            try:
+                err_data = json.loads(e.read().decode("utf-8"))
+                err_msg = err_data.get("error", {}).get("message", str(e))
+            except:
+                err_msg = str(e)
+            raise APIRequestFailedError(f"OpenAI API error ({e.code}): {err_msg}")
+        except urllib.error.URLError as e:
+            raise APIRequestFailedError(f"Failed to connect to OpenAI: {e.reason}")
         except Exception as e:
             if isinstance(e, (APIKeyMissingError, APIRequestFailedError)):
                 raise
             raise APIRequestFailedError(f"Unexpected OpenAI error: {str(e)}")
+            
+    def analyze_image(self, image_data: bytes) -> AIResponse:
+        """Compatibility wrapper for single image analysis."""
+        return self.analyze_images({"default": image_data})
     
     def is_configured(self) -> bool:
         """Check if OpenAI API key is configured."""
@@ -124,15 +134,7 @@ class OpenAIProvider(BaseAIProvider):
         self, 
         objects_data: List[Dict[str, any]]
     ) -> AIBatchResponse:
-        """
-        Batch analysis not yet implemented for OpenAI.
-        
-        Args:
-            objects_data: List of object data dictionaries
-            
-        Raises:
-            NotImplementedError: Always, as this feature is not yet supported
-        """
+        """Batch analysis not yet implemented for OpenAI."""
         raise NotImplementedError(
             "Batch analysis is not yet implemented for OpenAI provider. "
             "Use Ollama provider for batch naming."

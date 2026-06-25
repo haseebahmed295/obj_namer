@@ -125,8 +125,18 @@ def create_provider_from_preferences(prefs, scene=None) -> BaseAIProvider:
     if provider_name == ProviderType.OLLAMA.value:
         config['base_url'] = prefs.ollama_base_url
         config['model'] = prefs.ollama_model
+    elif provider_name == ProviderType.OPENAI.value:
+        config['api_key'] = prefs.openai_api_key
+        config['model'] = prefs.openai_model
+    elif provider_name == ProviderType.ANTHROPIC.value:
+        config['api_key'] = prefs.anthropic_api_key
+        config['model'] = prefs.anthropic_model
+    elif provider_name == ProviderType.GEMINI.value:
+        config['api_key'] = prefs.gemini_api_key
+        config['model'] = prefs.gemini_model
     
     return ProviderFactory.create_provider(provider_name, config)
+
 
 
 __all__ = [

@@ -1,5 +1,8 @@
-"""Google Gemini provider for vision models."""
+"""Google Gemini provider for vision models using direct REST API calls."""
 
+import json
+import urllib.request
+import urllib.error
 from typing import Optional, Dict, List
 
 from ..base_provider import BaseAIProvider, AIResponse, AIBatchResponse
@@ -8,7 +11,7 @@ from ...constants import ProviderType
 
 
 class GeminiProvider(BaseAIProvider):
-    """Google Gemini Vision provider."""
+    """Google Gemini Vision provider using direct REST API calls."""
     
     @property
     def default_model(self) -> str:
@@ -20,20 +23,16 @@ class GeminiProvider(BaseAIProvider):
         Initialize the Gemini provider.
         
         Args:
-            config: Configuration dictionary containing:
-                - api_key: Google Gemini API key (required)
-                - model: Model to use (default: gemini-1.5-flash)
-                - naming_style: Naming style enum value
-                - timeout: Request timeout in seconds
+            config: Configuration dictionary
         """
         super().__init__(config)
     
-    def analyze_image(self, image_data: bytes) -> AIResponse:
+    def analyze_images(self, images: Dict[str, bytes]) -> AIResponse:
         """
-        Send image to Google Gemini for analysis.
+        Send images to Google Gemini for analysis.
         
         Args:
-            image_data: Raw image bytes (PNG format)
+            images: Dictionary mapping angle name to PNG bytes
             
         Returns:
             AIResponse with suggested name
@@ -45,70 +44,86 @@ class GeminiProvider(BaseAIProvider):
         if not self.is_configured():
             raise APIKeyMissingError("Google Gemini API key is not configured")
         
-        try:
-            import google.generativeai as genai # type: ignore
-        except ImportError:
-            raise AIProviderError(
-                "Google Generative AI package not installed. "
-                "Install it with: pip install google-generativeai"
-            )
-        
-        # Encode image to base64
-        image_base64 = self._encode_image_base64(image_data)
+        if not images:
+            raise AIProviderError("No images provided for analysis")
         
         # Build the prompt
-        prompt = self._build_prompt(self.naming_style)
+        if len(images) > 1:
+            prompt = self._build_multi_angle_prompt(self.naming_style)
+        else:
+            prompt = self._build_prompt(self.naming_style)
+        
+        # Build parts list
+        parts = [{"text": prompt}]
+        
+        for angle, image_data in images.items():
+            image_base64 = self._encode_image_base64(image_data)
+            parts.append({
+                "inlineData": {
+                    "mimeType": "image/png",
+                    "data": image_base64
+                }
+            })
+            
+        url = f"https://generativelanguage.googleapis.com/v1beta/models/{self.model}:generateContent?key={self.api_key}"
+        headers = {
+            "Content-Type": "application/json"
+        }
+        data = {
+            "contents": [
+                {
+                    "parts": parts
+                }
+            ],
+            "generationConfig": {
+                "maxOutputTokens": 1024
+            }
+        }
         
         try:
-            # Configure the API
-            genai.configure(api_key=self.api_key)
-            
-            # Create the model
-            model = genai.GenerativeModel(self.model)
-            
-            # Create the content parts
-            import base64
-            image_part = {
-                "mime_type": "image/png",
-                "data": base64.b64decode(image_base64)
-            }
-            
-            # Generate content
-            response = model.generate_content(
-                [prompt, image_part],
-                generation_config=genai.types.GenerationConfig(
-                    max_output_tokens=100,
+            req = urllib.request.Request(
+                url,
+                data=json.dumps(data).encode("utf-8"),
+                headers=headers,
+                method="POST"
+            )
+            with urllib.request.urlopen(req, timeout=self.timeout) as response:
+                result = json.loads(response.read().decode("utf-8"))
+                
+                # Extract text response from Gemini structure
+                try:
+                    text_response = result["candidates"][0]["content"]["parts"][0]["text"].strip()
+                except (KeyError, IndexError):
+                    raise APIRequestFailedError("Unexpected Gemini response structure")
+                    
+                suggested_name = self._clean_response(text_response)
+                
+                if not suggested_name:
+                    raise APIRequestFailedError("Gemini returned empty response")
+                
+                return AIResponse(
+                    suggested_name=suggested_name,
+                    raw_response=result,
+                    angles_used=list(images.keys())
                 )
-            )
-            
-            suggested_name = response.text.strip()
-            suggested_name = self._clean_response(suggested_name)
-            
-            if not suggested_name:
-                raise APIRequestFailedError("Gemini returned empty response")
-            
-            return AIResponse(
-                suggested_name=suggested_name,
-                raw_response={"text": response.text} if hasattr(response, 'text') else None
-            )
-            
+                
+        except urllib.error.HTTPError as e:
+            try:
+                err_data = json.loads(e.read().decode("utf-8"))
+                err_msg = err_data.get("error", {}).get("message", str(e))
+            except:
+                err_msg = str(e)
+            raise APIRequestFailedError(f"Gemini API error ({e.code}): {err_msg}")
+        except urllib.error.URLError as e:
+            raise APIRequestFailedError(f"Failed to connect to Gemini: {e.reason}")
         except Exception as e:
-            error_str = str(e).lower()
-            
-            if "api_key" in error_str or "invalid" in error_str:
-                raise APIKeyMissingError(f"Invalid Gemini API key: {str(e)}")
-            elif "quota" in error_str or "rate" in error_str:
-                raise APIRequestFailedError(
-                    "Gemini rate limit exceeded. Please wait and try again."
-                )
-            elif "connection" in error_str or "network" in error_str:
-                raise APIRequestFailedError(
-                    "Failed to connect to Gemini. Please check your internet connection."
-                )
-            
             if isinstance(e, (APIKeyMissingError, APIRequestFailedError)):
                 raise
             raise APIRequestFailedError(f"Unexpected Gemini error: {str(e)}")
+            
+    def analyze_image(self, image_data: bytes) -> AIResponse:
+        """Compatibility wrapper for single image analysis."""
+        return self.analyze_images({"default": image_data})
     
     def is_configured(self) -> bool:
         """Check if Gemini API key is configured."""
@@ -122,15 +137,7 @@ class GeminiProvider(BaseAIProvider):
         self, 
         objects_data: List[Dict[str, any]]
     ) -> AIBatchResponse:
-        """
-        Batch analysis not yet implemented for Gemini.
-        
-        Args:
-            objects_data: List of object data dictionaries
-            
-        Raises:
-            NotImplementedError: Always, as this feature is not yet supported
-        """
+        """Batch analysis not yet implemented for Gemini."""
         raise NotImplementedError(
             "Batch analysis is not yet implemented for Gemini provider. "
             "Use Ollama provider for batch naming."

@@ -1,0 +1,13 @@
+schema_version = "1.0.0"
+id = "ai_object_namer"
+version = "1.0.0"
+name = "AI Object Namer"
+tagline = "Automatically name 3D objects in Blender using AI vision analysis"
+maintainer = "AI Namer Team"
+type = "add-on"
+blender_version_min = "4.2.0"
+license = ["SPDX:GPL-3.0-or-later"]
+
+[permissions]
+network = "Required to connect to cloud AI providers and local Ollama"
+files = "Required to save viewport captures for analysis"

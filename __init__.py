@@ -18,18 +18,6 @@ Supported AI Providers:
 
 import bpy
 
-bl_info = {
-    "name": "AI Object Namer",
-    "author": "AI Namer Team",
-    "version": (1, 0, 0),
-    "blender": (5, 0, 0),
-    "location": "View3D > Sidebar > AI Namer",
-    "description": "Automatically name 3D objects using AI vision analysis",
-    "warning": "",
-    "doc_url": "",
-    "category": "Object",
-}
-
 if "bpy" in locals():
     try:
         import importlib
