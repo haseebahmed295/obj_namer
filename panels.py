@@ -82,7 +82,6 @@ class OBJNAMER_PT_main_panel(Panel):
         )
 
 
-
 class OBJNAMER_PT_naming_panel(Panel):
     """Naming style and behavior settings sub-panel."""
     
@@ -106,6 +105,7 @@ class OBJNAMER_PT_naming_panel(Panel):
             box.prop(prefs, "custom_pattern")
             
         box.separator()
+        
         box.prop(prefs, "auto_apply")
         
         # Capture Method configuration

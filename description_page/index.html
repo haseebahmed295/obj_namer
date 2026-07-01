@@ -13,145 +13,307 @@
 
   <!-- ── Header ── -->
   <div class="header">
+    <span class="version-badge">v1.0.0 Stable</span>
     <h1>AI Object Namer</h1>
-    <p class="tagline">Automatically name your 3D objects using AI vision analysis. Select an object, click a button, and get a meaningful name — instantly.</p>
+    <p class="tagline">Automatically name your 3D objects in Blender using AI vision analysis. Select an object, click a button, and get a meaningful name — instantly.</p>
   </div>
 
-  <div class="divider"></div>
+  <!-- ── Section 1: Features ── -->
+  <div class="section-title">
+    <div class="section-icon">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"></polygon><polyline points="2 17 12 22 22 17"></polyline><polyline points="2 12 12 17 22 12"></polyline></svg>
+    </div>
+    <h2>Core Features</h2>
+  </div>
 
-  <!-- ── Feature 1 ── -->
-  <div class="feature">
-    <h2>AI-Powered Vision Naming</h2>
-    <p>The addon renders your object in isolation, sends the image to an AI vision model, and returns a descriptive name based on what it sees. No manual typing required.</p>
-    <div class="placeholder-img">
-      <span>Screenshot: Object being analyzed by AI</span>
+  <div class="features-grid">
+    <!-- Feature 1 -->
+    <div class="feature-card">
+      <div class="feature-card-header">
+        <div class="feature-card-icon">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15.6 11.6L22 18v3h-3l-6.4-6.4"></path><path d="M18 5.5a2.5 2.5 0 1 0 5 0 2.5 2.5 0 1 0-5 0z"></path><path d="M2 21h12"></path><path d="M10 17H2"></path><path d="M6 13H2"></path><path d="M13.5 6.5A4.5 4.5 0 0 0 9 2 4.5 4.5 0 0 0 4.5 6.5 4.5 4.5 0 0 0 9 11a4.5 4.5 0 0 0 4.5-4.5z"></path></svg>
+        </div>
+        <h3>AI-Powered Naming</h3>
+      </div>
+      <p>Renders your 3D object in isolation, sends it to a vision model, and returns an accurate, descriptive name based on visual geometry.</p>
+    </div>
+
+    <!-- Feature 2 -->
+    <div class="feature-card">
+      <div class="feature-card-header">
+        <div class="feature-card-icon">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect><line x1="8" y1="21" x2="16" y2="21"></line><line x1="12" y1="17" x2="12" y2="21"></line></svg>
+        </div>
+        <h3>4 AI Providers</h3>
+      </div>
+      <p>Run completely local and free with Ollama (e.g. LLaVA model), or hook into powerful cloud models from OpenAI, Anthropic, or Google.</p>
+    </div>
+
+    <!-- Feature 3 -->
+    <div class="feature-card">
+      <div class="feature-card-header">
+        <div class="feature-card-icon">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path><circle cx="12" cy="13" r="4"></circle></svg>
+        </div>
+        <h3>Multi-Angle Capture</h3>
+      </div>
+      <p>Render objects from multiple angles (up to 11 viewpoints) to ensure the AI detects hidden parts and shapes accurately.</p>
+    </div>
+
+    <!-- Feature 4 -->
+    <div class="feature-card">
+      <div class="feature-card-header">
+        <div class="feature-card-icon">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" stroke-dasharray="4"></rect><path d="M9 9h6v6H9z"></path></svg>
+        </div>
+        <h3>Batch Renaming</h3>
+      </div>
+      <p>Select dozens of objects and rename them all at once. The addon processes each object cleanly in a queue.</p>
+    </div>
+
+    <!-- Feature 5 -->
+    <div class="feature-card">
+      <div class="feature-card-header">
+        <div class="feature-card-icon">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg>
+        </div>
+        <h3>Naming Styles</h3>
+      </div>
+      <p>Match your pipeline naming convention: Choose from Descriptive, Technical, Blender Prefix, or a Custom formatted template.</p>
+    </div>
+
+    <!-- Feature 6 -->
+    <div class="feature-card">
+      <div class="feature-card-header">
+        <div class="feature-card-icon">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
+        </div>
+        <h3>Hints &amp; Instructions</h3>
+      </div>
+      <p>Provide contextual hints like <em>"vehicle prop"</em> or add custom formatting rules such as <em>"always lowercase"</em>.</p>
+    </div>
+
+    <!-- Feature 7 -->
+    <div class="feature-card">
+      <div class="feature-card-header">
+        <div class="feature-card-icon">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg>
+        </div>
+        <h3>Metadata Context</h3>
+      </div>
+      <p>Feed dimensional scales, materials list, collections, and scene contents to the AI for highly context-aware naming suggestions.</p>
+    </div>
+
+    <!-- Feature 8 -->
+    <div class="feature-card">
+      <div class="feature-card-header">
+        <div class="feature-card-icon">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
+        </div>
+        <h3>Clean &amp; Non-Destructive</h3>
+      </div>
+      <p>Isolates objects temporarily and restores viewport states, active cameras, selection and collections settings after completion.</p>
     </div>
   </div>
 
-  <div class="divider"></div>
-
-  <!-- ── Feature 2 ── -->
-  <div class="feature">
-    <h2>4 AI Providers</h2>
-    <p>Choose the AI backend that fits your workflow. Run completely local and free with <strong>Ollama</strong>, or use cloud providers like <strong>OpenAI GPT-4o</strong>, <strong>Anthropic Claude</strong>, or <strong>Google Gemini</strong>.</p>
-    <div class="placeholder-img">
-      <span>Screenshot: Provider selection dropdown</span>
+  <!-- ── Section 2: Installation ── -->
+  <div class="section-title">
+    <div class="section-icon">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
     </div>
+    <h2>Installation</h2>
+  </div>
+
+  <div class="guide-block">
+    <ol class="simple-list ordered-list">
+      <li>
+        <div>
+          <span class="ordered-list-title">Download the Addon:</span>
+          <span>Download or clone this repository. Keep the folder name as <code>obj_namer</code> (or zip the folder first).</span>
+        </div>
+      </li>
+      <li>
+        <div>
+          <span class="ordered-list-title">Install in Blender:</span>
+          <span>Go to <code>Edit &gt; Preferences &gt; Add-ons</code>. Click the top-right menu and choose <strong>Install from Disk...</strong>. Select the <code>obj_namer</code> folder or zip.</span>
+        </div>
+      </li>
+      <li>
+        <div>
+          <span class="ordered-list-title">Enable:</span>
+          <span>Check the checkbox next to <strong>AI Object Namer</strong> to activate the panel.</span>
+        </div>
+      </li>
+    </ol>
+  </div>
+
+  <!-- ── Section 3: AI Configuration ── -->
+  <div class="section-title">
+    <div class="section-icon">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+    </div>
+    <h2>AI Configuration</h2>
+  </div>
+
+  <div class="guide-block">
+    <div class="providers-container">
+      <div class="provider-card">
+        <div class="provider-card-name">Ollama (Local)</div>
+        <div class="provider-card-desc">Free, Private &amp; Local</div>
+        <span class="badge badge-local">Local AI</span>
+      </div>
+      <div class="provider-card">
+        <div class="provider-card-name">OpenAI GPT-4o</div>
+        <div class="provider-card-desc">Powerful Cloud Vision</div>
+        <span class="badge badge-cloud">Cloud API</span>
+      </div>
+      <div class="provider-card">
+        <div class="provider-card-name">Anthropic Claude</div>
+        <div class="provider-card-desc">Smarter Vision Logic</div>
+        <span class="badge badge-cloud">Cloud API</span>
+      </div>
+      <div class="provider-card">
+        <div class="provider-card-name">Google Gemini</div>
+        <div class="provider-card-desc">Fast Vision Processing</div>
+        <span class="badge badge-cloud">Cloud API</span>
+      </div>
+    </div>
+
+    <h3 style="margin-top: 24px;">Option A: Ollama (Recommended)</h3>
+    <p>Run your AI model locally. It keeps 100% of your 3D asset images fully private on your machine.</p>
+    <ol class="simple-list ordered-list">
+      <li>Download and install Ollama from <a href="https://ollama.com" target="_blank">ollama.com</a>.</li>
+      <li>Start the background server by running <code>ollama serve</code> in your terminal.</li>
+      <li>Pull a vision-capable model (like LLaVA): <code>ollama pull llava:13b</code></li>
+      <li>In Blender, set the AI Provider configuration to **Ollama (Local)**.</li>
+    </ol>
+
+    <h3 style="margin-top: 24px;">Option B: Cloud Providers (API)</h3>
+    <p>Setup cloud endpoints using your own API credentials. Input keys directly in preferences:</p>
     <ul class="simple-list">
-      <li><strong>Ollama (Local)</strong> — Free, private, no API key. Default: llava:13b</li>
-      <li><strong>OpenAI</strong> — GPT-4o vision. Requires API key</li>
-      <li><strong>Anthropic</strong> — Claude 3.5 Sonnet. Requires API key</li>
-      <li><strong>Google Gemini</strong> — Gemini 1.5 Flash. Requires API key</li>
+      <li>
+        <svg class="list-dot" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><circle cx="12" cy="12" r="10"></circle></svg>
+        <span>OpenAI GPT-4o: Obtain an API key from the <a href="https://platform.openai.com/api-keys" target="_blank">OpenAI Developer Platform</a></span>
+      </li>
+      <li>
+        <svg class="list-dot" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><circle cx="12" cy="12" r="10"></circle></svg>
+        <span>Anthropic Claude: Obtain an API key from the <a href="https://console.anthropic.com/" target="_blank">Anthropic Console</a></span>
+      </li>
+      <li>
+        <svg class="list-dot" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><circle cx="12" cy="12" r="10"></circle></svg>
+        <span>Google Gemini: Obtain an API key from <a href="https://aistudio.google.com/app/apikey" target="_blank">Google AI Studio</a></span>
+      </li>
+    </ul>
+
+    <!-- Important Note alert block -->
+    <div class="note-box">
+      <div class="note-icon">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
+      </div>
+      <div class="note-content">
+        <strong>IMPORTANT REQUIREMENTS NOTE:</strong> If you choose a cloud provider (OpenAI, Anthropic, or Google Gemini) instead of running a local AI model, you will need a <strong>stable, active internet connection</strong> and your own <strong>valid API key</strong> to send requests.
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Section 4: Other Guide & Usage ── -->
+  <div class="section-title">
+    <div class="section-icon">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path></svg>
+    </div>
+    <h2>Usage &amp; In-Depth Guide</h2>
+  </div>
+
+  <div class="guide-block">
+    <img src="info-image.png" alt="AI Object Namer UI Explanation" class="ui-explanation-img" />
+  </div>
+
+  <div class="guide-block">
+    <h3>Workflow Guide</h3>
+    <p>Operating the AI Object Namer is simple:</p>
+    <ul class="simple-list">
+      <li>
+        <svg class="list-dot" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><circle cx="12" cy="12" r="10"></circle></svg>
+        <span>Select one or more objects in Blender's 3D Viewport (Object Mode).</span>
+      </li>
+      <li>
+        <svg class="list-dot" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><circle cx="12" cy="12" r="10"></circle></svg>
+        <span>Open the Sidebar panel (press <code>N</code> and click the <strong>AI Namer</strong> tab).</span>
+      </li>
+      <li>
+        <svg class="list-dot" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><circle cx="12" cy="12" r="10"></circle></svg>
+        <span>Choose the formatting layout style and input optional details.</span>
+      </li>
+      <li>
+        <svg class="list-dot" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><circle cx="12" cy="12" r="10"></circle></svg>
+        <span>Click <strong>Name Selected Object</strong> to name the active selection, or <strong>Name All Selected</strong> to trigger batch mode.</span>
+      </li>
     </ul>
   </div>
 
-  <div class="divider"></div>
-
-  <!-- ── Feature 3 ── -->
-  <div class="feature">
-    <h2>Multi-Angle Capture</h2>
-    <p>For better recognition accuracy, capture your object from multiple angles. Choose between presets:</p>
-    <div class="placeholder-img">
-      <span>Screenshot: Multi-angle capture views</span>
+  <div class="guide-block">
+    <h3>Naming Styles</h3>
+    <p>Format suggested names using formatting layouts to match your scene naming conventions:</p>
+    
+    <div class="table-container">
+      <table class="style-table">
+        <thead>
+          <tr>
+            <th>Style</th>
+            <th>Example Format Output</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="style-name">Descriptive</td>
+            <td class="style-example">Wooden Chair, Steel Gear</td>
+          </tr>
+          <tr>
+            <td class="style-name">Technical</td>
+            <td class="style-example">Chair_01, DriveShaft_A</td>
+          </tr>
+          <tr>
+            <td class="style-name">Blender Prefix</td>
+            <td class="style-example">OBJ_Chair_001, MESH_Gear_Main</td>
+          </tr>
+          <tr>
+            <td class="style-name">Custom Template</td>
+            <td class="style-example">{type}_{name}_{material}</td>
+          </tr>
+        </tbody>
+      </table>
     </div>
+  </div>
+
+  <div class="guide-block">
+    <h3>Troubleshooting Checklists</h3>
     <ul class="simple-list">
-      <li><strong>Single</strong> — One isometric view</li>
-      <li><strong>Basic (4 angles)</strong> — Front, Left, Right, Top</li>
-      <li><strong>Full (8 angles)</strong> — Cardinal + corner views</li>
-      <li><strong>Complete (11 angles)</strong> — All directions including top and bottom</li>
+      <li>
+        <svg class="list-dot" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><circle cx="12" cy="12" r="10"></circle></svg>
+        <span><strong>"Ollama connection refused"</strong>: Ensure that you've run the server via terminal (<code>ollama serve</code>) and that you've run `ollama pull llava:13b`.</span>
+      </li>
+      <li>
+        <svg class="list-dot" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><circle cx="12" cy="12" r="10"></circle></svg>
+        <span><strong>"Invalid API Key"</strong>: Double check the addon preference keys to confirm they don't contain extra spacing, spaces or invalid characters.</span>
+      </li>
+      <li>
+        <svg class="list-dot" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><circle cx="12" cy="12" r="10"></circle></svg>
+        <span><strong>"Timeout or blank capture"</strong>: Ensure your objects are visible in the camera frame and that the addon's timeout settings (in settings) are not too low.</span>
+      </li>
     </ul>
   </div>
 
-  <div class="divider"></div>
-
-  <!-- ── Feature 4 ── -->
-  <div class="feature">
-    <h2>Batch Renaming</h2>
-    <p>Select multiple objects and rename them all at once in a single AI request. The addon captures each object individually, sends all images together, and applies the names consistently.</p>
-    <div class="placeholder-img">
-      <span>Screenshot: Batch renaming multiple objects</span>
-    </div>
-  </div>
-
-  <div class="divider"></div>
-
-  <!-- ── Feature 5 ── -->
-  <div class="feature">
-    <h2>Naming Styles</h2>
-    <p>Pick the naming convention that matches your project:</p>
-    <div class="placeholder-img">
-      <span>Screenshot: Naming style options</span>
-    </div>
-    <table class="style-table">
-      <tr>
-        <td class="style-name">Descriptive</td>
-        <td class="style-example">Wooden Chair, Steel Gear</td>
-      </tr>
-      <tr>
-        <td class="style-name">Technical</td>
-        <td class="style-example">Chair_01, DriveShaft_A</td>
-      </tr>
-      <tr>
-        <td class="style-name">Blender Prefix</td>
-        <td class="style-example">OBJ_Chair_001, MESH_Gear_Main</td>
-      </tr>
-      <tr>
-        <td class="style-name">Custom</td>
-        <td class="style-example">{type}_{name}_{material}</td>
-      </tr>
-    </table>
-  </div>
-
-  <div class="divider"></div>
-
-  <!-- ── Feature 6 ── -->
-  <div class="feature">
-    <h2>Object Hints &amp; Custom Prompts</h2>
-    <p>Guide the AI with context hints like <em>"this is a character"</em> or <em>"mechanical part"</em>. You can also write a fully custom prompt template or add additional instructions like <em>"use lowercase"</em> or <em>"scientific names only"</em>.</p>
-    <div class="placeholder-img">
-      <span>Screenshot: Object hint and custom prompt settings</span>
-    </div>
-  </div>
-
-  <div class="divider"></div>
-
-  <!-- ── Feature 7 ── -->
-  <div class="feature">
-    <h2>Metadata Context</h2>
-    <p>Optionally send extra object information to the AI for smarter naming:</p>
-    <div class="placeholder-img">
-      <span>Screenshot: Metadata toggle options</span>
-    </div>
+  <div class="guide-block">
+    <h3>System Requirements</h3>
     <ul class="simple-list">
-      <li>Current object name</li>
-      <li>Object dimensions (Width × Depth × Height)</li>
-      <li>Applied material names</li>
-      <li>Parent collection names</li>
-      <li>Other object names in the scene</li>
-    </ul>
-  </div>
-
-  <div class="divider"></div>
-
-  <!-- ── Feature 8 ── -->
-  <div class="feature">
-    <h2>Clean &amp; Non-Destructive</h2>
-    <p>The addon temporarily isolates your object for capture, then restores the full scene state — visibility, selection, and viewport camera. Names are automatically cleaned, formatted, and checked for uniqueness before being applied.</p>
-    <div class="placeholder-img">
-      <span>Screenshot: Before and after renaming</span>
-    </div>
-  </div>
-
-  <div class="divider"></div>
-
-  <!-- ── Requirements ── -->
-  <div class="feature">
-    <h2>Requirements</h2>
-    <ul class="simple-list">
-      <li>Blender 5.0 or later</li>
-      <li>For Ollama: Ollama installed with a vision model</li>
-      <li>For cloud providers: Valid API key and internet connection</li>
-      <li>No external Python packages needed — uses built-in urllib</li>
+      <li>
+        <svg class="list-dot" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><circle cx="12" cy="12" r="10"></circle></svg>
+        <span>Blender versions 4.2.0, 4.3.0, or 5.0+ (with Python 3.10+).</span>
+      </li>
+      <li>
+        <svg class="list-dot" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><circle cx="12" cy="12" r="10"></circle></svg>
+        <span>At least 8GB VRAM is recommended if running models locally via Ollama.</span>
+      </li>
     </ul>
   </div>
 
