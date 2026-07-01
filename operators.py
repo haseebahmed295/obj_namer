@@ -340,6 +340,7 @@ class OBJECT_OT_ai_name_preview(Operator):
             
             # Store preview
             self.preview_name = suggested_name
+            obj.ai_suggested_name = suggested_name
             
             # Show in popup
             self.report({'INFO'}, f"Suggested name: {suggested_name}")
@@ -351,11 +352,77 @@ class OBJECT_OT_ai_name_preview(Operator):
             return {'CANCELLED'}
 
 
+class OBJECT_OT_ai_apply_preview(Operator):
+    """Apply the AI suggested name to the active object."""
+    
+    bl_idname = "object.ai_apply_preview"
+    bl_label = "Apply AI Name"
+    bl_description = "Apply the AI suggested name to this object"
+    bl_options = {'REGISTER', 'UNDO'}
+    
+    @classmethod
+    def poll(cls, context: Context) -> bool:
+        """Check if operator can run."""
+        return (
+            context.active_object is not None and
+            context.active_object.ai_suggested_name != "" and
+            context.mode == 'OBJECT'
+        )
+    
+    def execute(self, context: Context) -> Set[str]:
+        """Execute the naming application."""
+        obj = context.active_object
+        suggested_name = obj.ai_suggested_name
+        
+        if not suggested_name:
+            self.report({'ERROR'}, "No suggested name to apply")
+            return {'CANCELLED'}
+        
+        # Ensure unique name
+        existing_names = [o.name for o in context.scene.objects if o != obj]
+        final_name = ensure_unique_name(suggested_name, existing_names)
+        
+        old_name = obj.name
+        obj.name = final_name
+        
+        # Clear the preview
+        obj.ai_suggested_name = ""
+        
+        self.report({'INFO'}, f"Renamed '{old_name}' to '{final_name}'")
+        return {'FINISHED'}
+
+
+class OBJECT_OT_ai_clear_preview(Operator):
+    """Clear/discard the AI suggested name."""
+    
+    bl_idname = "object.ai_clear_preview"
+    bl_label = "Clear AI Suggestion"
+    bl_description = "Discard the AI suggested name"
+    bl_options = {'REGISTER', 'UNDO'}
+    
+    @classmethod
+    def poll(cls, context: Context) -> bool:
+        """Check if operator can run."""
+        return (
+            context.active_object is not None and
+            context.active_object.ai_suggested_name != ""
+        )
+    
+    def execute(self, context: Context) -> Set[str]:
+        """Execute discarding the preview."""
+        obj = context.active_object
+        obj.ai_suggested_name = ""
+        self.report({'INFO'}, "AI suggestion cleared")
+        return {'FINISHED'}
+
+
 # Registration
 classes = [
     OBJECT_OT_ai_name_selected,
     OBJECT_OT_ai_name_batch,
     OBJECT_OT_ai_name_preview,
+    OBJECT_OT_ai_apply_preview,
+    OBJECT_OT_ai_clear_preview,
 ]
 
 

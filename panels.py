@@ -23,118 +23,71 @@ class OBJNAMER_PT_main_panel(Panel):
     bl_category = "AI Namer"
     
     def draw(self, context: Context):
-        """Draw the panel."""
+        """Draw the main panel."""
         layout = self.layout
         prefs = get_preferences(context)
-        scene_props = get_scene_properties(context)
         
-        # Provider status
-        self._draw_provider_status(layout, prefs)
-        
-        # Object hint (scene-level)
-        self._draw_object_hint(layout, scene_props, prefs)
-        
-        # Naming style selection
-        self._draw_naming_style(layout, prefs)
-        
+        # Display warning if not configured
+        if not prefs.is_provider_configured():
+            box = layout.box()
+            col = box.column(align=True)
+            col.label(text="AI Provider Not Configured!", icon='ERROR')
+            op = col.operator("preferences.addon_show", text="Configure Now", icon='PREFERENCES')
+            op.module = "obj_namer"
+            layout.separator()
+            
         # Object selection info
-        self._draw_selection_info(layout, context)
-        
-        # Action buttons
-        self._draw_actions(layout, context, prefs)
-    
-    def _draw_provider_status(self, layout, prefs):
-        """Draw provider configuration status."""
-        box = layout.box()
-        box.label(text="AI Provider", icon='SETTINGS')
-        
-        provider_name = prefs.provider
-        is_configured = prefs.is_provider_configured()
-        
-        row = box.row()
-        row.prop(prefs, "provider", text="")
-        
-        # Status indicator
-        if is_configured:
-            box.label(text="Ready", icon='CHECKMARK')
-        else:
-            box.label(text="Not Configured", icon='ERROR')
-            if provider_name == 'ollama':
-                box.label(text="Start Ollama: 'ollama serve'", icon='INFO')
-            else:
-                box.label(text="Set API key in Preferences", icon='INFO')
-    
-    def _draw_object_hint(self, layout, scene_props, prefs):
-        """Draw object hint section with scene-level override."""
-        box = layout.box()
-        box.label(text="Object Hint", icon='LIGHT')
-        
-        # Scene-level hint override
-        box.prop(scene_props, "use_object_hint")
-        
-        if scene_props.use_object_hint:
-            box.prop(scene_props, "object_hint")
-            box.label(text="(Scene-level - overrides preference)", icon='INFO')
-        else:
-            # Show preference hint status
-            if prefs.use_object_hint:
-                box.label(text="Using preference hint:", icon='ARROW_LEFTRIGHT')
-                col = box.column()
-                col.enabled = False
-                col.prop(prefs, "object_hint", text="")
-    
-    def _draw_naming_style(self, layout, prefs):
-        """Draw naming style selector."""
-        box = layout.box()
-        box.label(text="Naming Style", icon='TEXT')
-        box.prop(prefs, "naming_style", text="")
-        
-        if prefs.naming_style == 'custom':
-            box.prop(prefs, "custom_pattern")
-    
-    def _draw_selection_info(self, layout, context: Context):
-        """Draw information about selected objects."""
-        box = layout.box()
         selected = context.selected_objects
+        selected_count = len(selected)
         
-        box.label(text=f"Selected: {len(selected)} object(s)", icon='OBJECT_DATA')
-        
+        box_info = layout.box()
+        box_info.label(text=f"Selected: {selected_count} object(s)", icon='OBJECT_DATA')
         if context.active_object:
-            row = box.row()
-            row.label(text=f"Active: ")
+            row = box_info.row()
+            row.label(text="Active:")
             row.label(text=context.active_object.name, icon='DOT')
-    
-    def _draw_actions(self, layout, context: Context, prefs):
-        """Draw action buttons."""
+            
+        # Suggested Name area (if active object has preview suggestion)
+        if context.active_object and context.active_object.ai_suggested_name:
+            box_suggest = layout.box()
+            box_suggest.label(text="Suggested Name:", icon='TEXT')
+            box_suggest.prop(context.active_object, "ai_suggested_name", text="")
+            
+            row = box_suggest.row(align=True)
+            row.operator("object.ai_apply_preview", text="Apply Suggestion", icon='CHECKMARK')
+            row.operator("object.ai_clear_preview", text="Discard", icon='CANCEL')
+            
+        # Action buttons
+        layout.separator()
         col = layout.column(align=True)
-        col.scale_y = 1.5
+        col.scale_y = 1.3
         
-        # Single object button
-        row = col.row()
-        row.operator("object.ai_name_selected", text="Name Selected Object")
-        row.enabled = (
+        # Main naming actions
+        row_main = col.row(align=True)
+        row_main.operator("object.ai_name_selected", text="Name Selected")
+        row_main.operator("object.ai_name_preview", text="Preview Name")
+        row_main.enabled = (
             context.active_object is not None and 
             prefs.is_provider_configured()
         )
         
-        # Batch button
-        selected_count = len(context.selected_objects)
-        row = col.row()
-        row.operator(
+        row_batch = col.row()
+        row_batch.operator(
             "object.ai_name_batch", 
             text=f"Name All Selected ({selected_count})"
         )
-        row.enabled = (
+        row_batch.enabled = (
             selected_count > 0 and 
             prefs.is_provider_configured()
         )
 
 
-class OBJNAMER_PT_settings_panel(Panel):
-    """Settings sub-panel for quick access to common settings."""
+
+class OBJNAMER_PT_naming_panel(Panel):
+    """Naming style and behavior settings sub-panel."""
     
-    bl_label = "Quick Settings"
-    bl_idname = "OBJNAMER_PT_settings_panel"
+    bl_label = "Naming Settings"
+    bl_idname = "OBJNAMER_PT_naming_panel"
     bl_space_type = 'VIEW_3D'
     bl_region_type = 'UI'
     bl_category = "AI Namer"
@@ -142,20 +95,102 @@ class OBJNAMER_PT_settings_panel(Panel):
     bl_options = {'DEFAULT_CLOSED'}
     
     def draw(self, context: Context):
-        """Draw the settings panel."""
+        """Draw the naming settings sub-panel."""
         layout = self.layout
         prefs = get_preferences(context)
         
-        # Capture settings
         box = layout.box()
-        box.label(text="Capture Settings", icon='RENDER_STILL')
+        box.label(text="Style & Formatting", icon='TEXT')
+        box.prop(prefs, "naming_style", text="")
+        if prefs.naming_style == 'custom':
+            box.prop(prefs, "custom_pattern")
+            
+        box.separator()
+        box.prop(prefs, "auto_apply")
+        
+        # Capture Method configuration
+        box.separator()
+        box.label(text="Capture Method", icon='RENDER_STILL')
+        box.prop(prefs, "capture_multi_angle")
+        if prefs.capture_multi_angle:
+            box.prop(prefs, "capture_angle_preset")
+
+
+class OBJNAMER_PT_context_panel(Panel):
+    """Context and AI Guidance settings sub-panel."""
+    
+    bl_label = "Context & Guidance"
+    bl_idname = "OBJNAMER_PT_context_panel"
+    bl_space_type = 'VIEW_3D'
+    bl_region_type = 'UI'
+    bl_category = "AI Namer"
+    bl_parent_id = "OBJNAMER_PT_main_panel"
+    bl_options = {'DEFAULT_CLOSED'}
+    
+    def draw(self, context: Context):
+        """Draw the context and guidance sub-panel."""
+        layout = self.layout
+        prefs = get_preferences(context)
+        scene_props = get_scene_properties(context)
+        
+        # Object Hint
+        box = layout.box()
+        box.label(text="Object Hint Override", icon='LIGHT')
+        box.prop(scene_props, "use_object_hint")
+        if scene_props.use_object_hint:
+            box.prop(scene_props, "object_hint", text="")
+        else:
+            row = box.row()
+            row.enabled = False
+            row.prop(prefs, "object_hint", text="Global Hint")
+            
+        # Custom Instructions (scene-level override)
+        box2 = layout.box()
+        box2.label(text="Custom Instructions Override", icon='TEXT')
+        box2.prop(scene_props, "use_custom_instructions")
+        if scene_props.use_custom_instructions:
+            box2.prop(scene_props, "custom_instructions", text="")
+        else:
+            row2 = box2.row()
+            row2.enabled = False
+            row2.prop(prefs, "custom_instructions", text="Global Rules")
+            
+        # Metadata toggles
+        box3 = layout.box()
+        box3.label(text="AI Input Metadata", icon='INFO')
+        box3.prop(prefs, "include_current_name")
+        box3.prop(prefs, "include_all_names")
+        box3.prop(prefs, "include_dimensions")
+        box3.prop(prefs, "include_collections")
+        box3.prop(prefs, "include_materials")
+
+
+class OBJNAMER_PT_capture_panel(Panel):
+    """Advanced capture settings sub-panel."""
+    
+    bl_label = "Advanced Capture Settings"
+    bl_idname = "OBJNAMER_PT_capture_panel"
+    bl_space_type = 'VIEW_3D'
+    bl_region_type = 'UI'
+    bl_category = "AI Namer"
+    bl_parent_id = "OBJNAMER_PT_main_panel"
+    bl_options = {'DEFAULT_CLOSED'}
+    
+    def draw(self, context: Context):
+        """Draw the capture settings sub-panel."""
+        layout = self.layout
+        prefs = get_preferences(context)
+        
+        box = layout.box()
+        box.label(text="Resolution & Performance", icon='RENDER_STILL')
         box.prop(prefs, "capture_resolution")
         box.prop(prefs, "api_timeout")
         
-        # Auto apply
-        box = layout.box()
-        box.label(text="Behavior", icon='MODIFIER')
-        box.prop(prefs, "auto_apply")
+        box2 = layout.box()
+        box2.label(text="AI System Prompt", icon='TEXT')
+        box2.prop(prefs, "use_custom_prompt")
+        if prefs.use_custom_prompt:
+            box2.prop(prefs, "custom_prompt", text="")
 
 
 class OBJNAMER_PT_help_panel(Panel):
@@ -178,25 +213,31 @@ class OBJNAMER_PT_help_panel(Panel):
         box.label(text="How to Use", icon='QUESTION')
         
         col = box.column(align=True)
-        col.label(text="1. Select object(s) to rename")
-        col.label(text="2. Click 'Name Selected Object'")
-        col.label(text="3. AI will analyze and suggest a name")
-        
-        box.separator()
+        col.label(text="1. Select object(s) in Object Mode")
+        col.label(text="2. Preview or Name active/batch")
+        col.label(text="3. AI suggests or applies new names")
         
         # Provider-specific help
+        box.separator()
         if prefs.provider == 'ollama':
             box.label(text="Ollama Setup:", icon='SYSTEM')
             col = box.column(align=True)
-            col.label(text="• Install: ollama.ai")
-            col.label(text="• Run: ollama serve")
-            col.label(text="• Pull model: ollama pull llava:13b")
+            col.label(text="• Visit ollama.ai to install")
+            col.label(text="• Run 'ollama serve' in terminal")
+            col.label(text="• Pull model: 'ollama pull llava:13b'")
+        else:
+            box.label(text="Cloud Providers:", icon='WORLD')
+            col = box.column(align=True)
+            col.label(text="• Set API Key in Preferences")
+            col.label(text="• Requires internet connection")
 
 
 # Registration
 classes = [
     OBJNAMER_PT_main_panel,
-    OBJNAMER_PT_settings_panel,
+    OBJNAMER_PT_naming_panel,
+    OBJNAMER_PT_context_panel,
+    OBJNAMER_PT_capture_panel,
     OBJNAMER_PT_help_panel,
 ]
 

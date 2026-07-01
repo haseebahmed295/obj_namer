@@ -64,6 +64,18 @@ class OBJNamerSceneProperties(bpy.types.PropertyGroup):
         default=""
     )
 
+    use_custom_instructions: bpy.props.BoolProperty(
+        name="Use Custom Instructions",
+        description="Provide custom instructions for naming (scene-level override)",
+        default=False
+    )
+    
+    custom_instructions: bpy.props.StringProperty(
+        name="Custom Instructions",
+        description="Additional naming rules or guidelines (e.g. 'scientific names only', 'use lowercase')",
+        default=""
+    )
+
 
 def get_scene_properties(context=None) -> OBJNamerSceneProperties:
     """
@@ -89,6 +101,13 @@ def register():
         name="AI Namer Scene Properties"
     )
     
+    # Register object property for AI suggested name
+    bpy.types.Object.ai_suggested_name = bpy.props.StringProperty(
+        name="AI Suggested Name",
+        description="The last name suggested by AI for this object",
+        default=""
+    )
+    
     # Register in correct order
     preferences.register()
     operators.register()
@@ -103,6 +122,9 @@ def unregister():
     panels.unregister()
     operators.unregister()
     preferences.unregister()
+    
+    # Unregister object property
+    del bpy.types.Object.ai_suggested_name
     
     # Unregister scene properties
     del bpy.types.Scene.obj_namer

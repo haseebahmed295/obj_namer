@@ -152,6 +152,9 @@ MAX_API_TIMEOUT = 120.0
 # Ollama default settings
 DEFAULT_OLLAMA_URL = "http://localhost:11434"
 
+# Maximum number of objects processed in a single batch naming request
+MAX_BATCH_SIZE = 16
+
 # Addon info
 ADDON_NAME = "AI Object Namer"
 ADDON_VERSION = (1, 0, 0)

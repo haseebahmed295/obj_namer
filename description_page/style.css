@@ -1,0 +1,143 @@
+/* ═══════════════════════════════════════════
+   AI Object Namer — Blender Market Embed
+   Vertical · Light · Clean · No frills
+   ═══════════════════════════════════════════ */
+
+*,
+*::before,
+*::after {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  background: #ffffff;
+  color: #1e1e2e;
+  line-height: 1.7;
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 40px 24px;
+}
+
+/* ── Header ── */
+.header {
+  text-align: center;
+  margin-bottom: 12px;
+}
+
+.header h1 {
+  font-size: 1.8rem;
+  font-weight: 800;
+  letter-spacing: -.02em;
+  margin-bottom: 12px;
+}
+
+.tagline {
+  font-size: 1rem;
+  color: #555;
+  line-height: 1.7;
+}
+
+/* ── Divider ── */
+.divider {
+  height: 1px;
+  background: #e5e5e5;
+  margin: 36px 0;
+}
+
+/* ── Feature blocks ── */
+.feature h2 {
+  font-size: 1.25rem;
+  font-weight: 700;
+  margin-bottom: 8px;
+}
+
+.feature p {
+  font-size: .95rem;
+  color: #444;
+  margin-bottom: 16px;
+}
+
+.feature p strong {
+  color: #1e1e2e;
+}
+
+.feature p em {
+  color: #666;
+}
+
+/* ── Placeholder images ── */
+.placeholder-img {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  background: #f0f0f4;
+  border: 2px dashed #ccc;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 16px;
+}
+
+.placeholder-img span {
+  font-size: .85rem;
+  color: #999;
+  font-weight: 500;
+  text-align: center;
+  padding: 12px;
+}
+
+/* ── Simple lists ── */
+.simple-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.simple-list li {
+  font-size: .9rem;
+  color: #444;
+  padding: 6px 0;
+  border-bottom: 1px solid #f0f0f0;
+}
+
+.simple-list li:last-child {
+  border-bottom: none;
+}
+
+.simple-list li strong {
+  color: #1e1e2e;
+}
+
+/* ── Style table ── */
+.style-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.style-table tr {
+  border-bottom: 1px solid #f0f0f0;
+}
+
+.style-table tr:last-child {
+  border-bottom: none;
+}
+
+.style-table td {
+  padding: 8px 0;
+  font-size: .9rem;
+}
+
+.style-name {
+  font-weight: 600;
+  color: #1e1e2e;
+  width: 140px;
+}
+
+.style-example {
+  color: #666;
+  font-family: 'Cascadia Code', 'Fira Code', monospace;
+  font-size: .85rem;
+}

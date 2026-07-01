@@ -105,6 +105,19 @@ class OBJNamerPreferences(AddonPreferences):
         default="Look at this 3D object and suggest a {naming_style} name. {hint}"
     )
     
+    # Custom instructions settings
+    use_custom_instructions: bpy.props.BoolProperty(
+        name="Use Custom Instructions",
+        description="Provide additional custom instructions for the AI naming",
+        default=False
+    )
+    
+    custom_instructions: bpy.props.StringProperty(
+        name="Custom Instructions",
+        description="Additional naming rules or guidelines (e.g. 'scientific names only', 'use lowercase')",
+        default=""
+    )
+    
     # Object hint settings
     use_object_hint: bpy.props.BoolProperty(
         name="Use Object Hint",
@@ -198,6 +211,37 @@ class OBJNamerPreferences(AddonPreferences):
         default=False
     )
     
+    # Object metadata selection settings
+    include_current_name: bpy.props.BoolProperty(
+        name="Include Current Name",
+        description="Send current object name to the AI as context",
+        default=True
+    )
+    
+    include_all_names: bpy.props.BoolProperty(
+        name="Include Scene Names",
+        description="Send names of all other objects in the scene to the AI",
+        default=False
+    )
+    
+    include_dimensions: bpy.props.BoolProperty(
+        name="Include Dimensions",
+        description="Send object dimensions to the AI",
+        default=False
+    )
+    
+    include_collections: bpy.props.BoolProperty(
+        name="Include Collections",
+        description="Send names of collections containing the object to the AI",
+        default=False
+    )
+    
+    include_materials: bpy.props.BoolProperty(
+        name="Include Materials",
+        description="Send names of materials applied to the object to the AI",
+        default=False
+    )
+    
     # Multi-angle capture settings
     capture_multi_angle: bpy.props.BoolProperty(
         name="Multi-Angle Capture",
@@ -254,6 +298,13 @@ class OBJNamerPreferences(AddonPreferences):
             box.prop(self, "custom_prompt")
             box.label(text="Placeholders: {naming_style}, {hint}", icon='INFO')
         
+        # Custom instructions settings
+        box = layout.box()
+        box.label(text="Custom Instructions", icon='TEXT')
+        box.prop(self, "use_custom_instructions")
+        if self.use_custom_instructions:
+            box.prop(self, "custom_instructions")
+            
         # Object hint settings
         box = layout.box()
         box.label(text="Object Hint", icon='LIGHT')

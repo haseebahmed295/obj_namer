@@ -55,12 +55,13 @@ class OllamaProvider(BaseAIProvider):
                 raise
             raise AIProviderError(f"Ollama request failed: {str(e)}")
 
-    def analyze_images(self, images: Dict[str, bytes]) -> AIResponse:
+    def analyze_images(self, images: Dict[str, bytes], object_metadata: Optional[Dict[str, any]] = None) -> AIResponse:
         """
         Send multiple images to local Ollama instance for analysis.
         
         Args:
             images: Dictionary mapping angle name to PNG bytes
+            object_metadata: Optional metadata about the active object
             
         Returns:
             AIResponse with suggested name
@@ -82,14 +83,14 @@ class OllamaProvider(BaseAIProvider):
         angles_list = list(images.keys())
         if len(images) > 1:
             angle_descriptions = ", ".join(angles_list[:-1]) + " and " + angles_list[-1]
-            base_prompt = self._build_prompt(self.naming_style)
+            base_prompt = self._build_prompt(self.naming_style, object_metadata=object_metadata)
             prompt = (
                 f"{base_prompt}\n\n"
                 f"This object has been captured from multiple angles: {angle_descriptions}. "
                 "Analyze all views carefully and provide the best possible name for this object."
             )
         else:
-            prompt = self._build_prompt(self.naming_style)
+            prompt = self._build_prompt(self.naming_style, object_metadata=object_metadata)
             
         # Encode all images to base64
         image_base64_list = [
@@ -121,9 +122,7 @@ class OllamaProvider(BaseAIProvider):
             angles_used=angles_list
         )
 
-    def analyze_image(self, image_data: bytes) -> AIResponse:
-        """Compatibility wrapper for single image analysis."""
-        return self.analyze_images({"default": image_data})
+
 
     def analyze_batch(
         self, 
@@ -147,10 +146,17 @@ class OllamaProvider(BaseAIProvider):
         # Build object info list for prompt
         objects_info = []
         for obj_data in objects_data:
-            objects_info.append({
+            obj_info = {
                 'index': obj_data.get('index', 0),
                 'current_name': obj_data.get('current_name', '')
-            })
+            }
+            if 'dimensions' in obj_data:
+                obj_info['dimensions'] = obj_data['dimensions']
+            if 'collections' in obj_data:
+                obj_info['collections'] = obj_data['collections']
+            if 'materials' in obj_data:
+                obj_info['materials'] = obj_data['materials']
+            objects_info.append(obj_info)
             
         prompt = self._build_batch_prompt(objects_info, self.naming_style)
         

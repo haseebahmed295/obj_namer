@@ -55,6 +55,16 @@ class BaseAIProvider(ABC):
         self.custom_prompt = config.get('custom_prompt', '')
         self.use_object_hint = config.get('use_object_hint', False)
         self.object_hint = config.get('object_hint', '')
+        self.use_custom_instructions = config.get('use_custom_instructions', False)
+        self.custom_instructions = config.get('custom_instructions', '')
+        
+        # Object metadata configuration
+        self.include_current_name = config.get('include_current_name', True)
+        self.include_all_names = config.get('include_all_names', False)
+        self.include_dimensions = config.get('include_dimensions', False)
+        self.include_collections = config.get('include_collections', False)
+        self.include_materials = config.get('include_materials', False)
+        self.all_scene_names = config.get('all_scene_names', [])
     
     @property
     @abstractmethod
@@ -63,13 +73,14 @@ class BaseAIProvider(ABC):
         pass
     
     @abstractmethod
-    def analyze_images(self, images: Dict[str, bytes]) -> AIResponse:
+    def analyze_images(self, images: Dict[str, bytes], object_metadata: Optional[Dict[str, any]] = None) -> AIResponse:
         """
         Send multiple images to AI for analysis.
         
         Args:
             images: Dictionary mapping angle name to PNG bytes
                    {"front": b"...", "left": b"...", ...}
+            object_metadata: Optional metadata about the active object
             
         Returns:
             AIResponse with suggested name
@@ -92,6 +103,8 @@ class BaseAIProvider(ABC):
                 - 'image': bytes or Dict[str, bytes] (single image or multi-angle images)
                 - 'current_name': str (current object name)
                 - 'index': int (object order number)
+                - 'dimensions': tuple (optional)
+                - 'collections': list of str (optional)
                 
         Returns:
             AIBatchResponse with list of suggested names
@@ -101,7 +114,7 @@ class BaseAIProvider(ABC):
         """
         pass
     
-    def analyze_image(self, image_data: bytes) -> AIResponse:
+    def analyze_image(self, image_data: bytes, object_metadata: Optional[Dict[str, any]] = None) -> AIResponse:
         """
         Send single image to AI for analysis.
         
@@ -110,11 +123,12 @@ class BaseAIProvider(ABC):
         
         Args:
             image_data: Raw image bytes (PNG format)
+            object_metadata: Optional metadata about the active object
             
         Returns:
             AIResponse with suggested name and metadata
         """
-        return self.analyze_images({"default": image_data})
+        return self.analyze_images({"default": image_data}, object_metadata=object_metadata)
     
     @abstractmethod
     def is_configured(self) -> bool:
@@ -126,12 +140,13 @@ class BaseAIProvider(ABC):
         """Return human-readable provider name."""
         pass
     
-    def _build_prompt(self, naming_style: str) -> str:
+    def _build_prompt(self, naming_style: str, object_metadata: Optional[Dict[str, any]] = None) -> str:
         """
         Build the prompt for the AI based on naming style.
         
         Args:
             naming_style: The naming style to use
+            object_metadata: Optional metadata about the active object
             
         Returns:
             Prompt string for the AI
@@ -161,20 +176,47 @@ class BaseAIProvider(ABC):
             if hint_text:
                 prompt = f"{prompt} {hint_text}"
         
+        # Append object metadata if available and selected
+        metadata_parts = []
+        if object_metadata:
+            if self.include_current_name and object_metadata.get('current_name'):
+                metadata_parts.append(f"Current name: '{object_metadata['current_name']}'")
+            if self.include_dimensions and object_metadata.get('dimensions'):
+                dims = object_metadata['dimensions']
+                metadata_parts.append(f"Dimensions: Width={dims[0]:.2f}m, Depth={dims[1]:.2f}m, Height={dims[2]:.2f}m")
+            if self.include_collections and object_metadata.get('collections'):
+                cols = ", ".join(f"'{c}'" for c in object_metadata['collections'])
+                metadata_parts.append(f"Belongs to collections: {cols}")
+            if self.include_materials and object_metadata.get('materials'):
+                mats = ", ".join(f"'{m}'" for m in object_metadata['materials'])
+                metadata_parts.append(f"Materials applied: {mats}")
+            if self.include_all_names and object_metadata.get('all_scene_names'):
+                other_names = ", ".join(f"'{n}'" for n in object_metadata['all_scene_names'][:30])
+                metadata_parts.append(f"Other object names in the scene: {other_names}")
+                
+        if metadata_parts:
+            metadata_text = "\nObject properties context:\n" + "\n".join(f"- {p}" for p in metadata_parts)
+            prompt = f"{prompt}\n{metadata_text}"
+            
+        # Append custom instructions if enabled
+        if self.use_custom_instructions and self.custom_instructions:
+            prompt = f"{prompt}\nAdditional instructions: {self.custom_instructions}"
+        
         # Always append the fixed output instruction
         return f"{prompt} {self.OUTPUT_INSTRUCTION}"
     
-    def _build_multi_angle_prompt(self, naming_style: str) -> str:
+    def _build_multi_angle_prompt(self, naming_style: str, object_metadata: Optional[Dict[str, any]] = None) -> str:
         """
         Build the prompt for multi-angle analysis.
         
         Args:
             naming_style: The naming style to use
+            object_metadata: Optional metadata about the active object
             
         Returns:
             Prompt string for the AI mentioning multiple views
         """
-        base_prompt = self._build_prompt(naming_style)
+        base_prompt = self._build_prompt(naming_style, object_metadata=object_metadata)
         return (
             f"{base_prompt}\n\n"
             "This object has been captured from multiple angles "
@@ -202,19 +244,42 @@ class BaseAIProvider(ABC):
         for obj_info in objects_info:
             index = obj_info.get('index', 0)
             current_name = obj_info.get('current_name', '')
-            if current_name:
-                obj_list_lines.append(
-                    f"{index}. Object (current name: {current_name})"
-                )
-            else:
-                obj_list_lines.append(f"{index}. Object")
+            
+            details = []
+            if self.include_current_name and current_name:
+                details.append(f"current name: '{current_name}'")
+            if self.include_dimensions and 'dimensions' in obj_info:
+                dims = obj_info['dimensions']
+                details.append(f"dimensions: {dims[0]:.2f}x{dims[1]:.2f}x{dims[2]:.2f}m")
+            if self.include_collections and 'collections' in obj_info:
+                cols = ", ".join(obj_info['collections'])
+                details.append(f"collections: [{cols}]")
+            if self.include_materials and 'materials' in obj_info:
+                mats = ", ".join(obj_info['materials'])
+                details.append(f"materials: [{mats}]")
+                
+            details_str = f" ({', '.join(details)})" if details else ""
+            obj_list_lines.append(f"{index}. Object{details_str}")
         
         objects_description = "\n".join(obj_list_lines)
+        
+        # Gather other scene objects context if enabled
+        other_scene_context = ""
+        if self.include_all_names and self.all_scene_names:
+            current_batch_names = {obj_info.get('current_name', '') for obj_info in objects_info}
+            other_names = [n for n in self.all_scene_names if n not in current_batch_names]
+            if other_names:
+                other_scene_context = f"\nOther objects present in the scene: {', '.join(other_names[:30])}\n"
         
         # Get hint text if enabled
         hint_text = ""
         if self.use_object_hint and self.object_hint:
             hint_text = f"Context: {self.object_hint}."
+            
+        # Get custom instructions if enabled
+        instructions_text = ""
+        if self.use_custom_instructions and self.custom_instructions:
+            instructions_text = f"Additional instructions: {self.custom_instructions}."
         
         # Get base prompt
         try:
@@ -226,14 +291,24 @@ class BaseAIProvider(ABC):
         style_name = naming_style.replace('_', ' ')
         
         # Build the complete prompt
-        prompt = f"""Here are {len(objects_info)} objects to name:
-{objects_description}
-
-Suggest {style_name} names for ALL {len(objects_info)} objects listed above.
-Return as a list, one name per line in the same order as the objects.
-{hint_text}
-
-Return ONLY the names, one per line, no numbering or other text."""
+        parts = [
+            f"Here are {len(objects_info)} objects to name:",
+            objects_description,
+        ]
+        if other_scene_context:
+            parts.append(other_scene_context.strip())
+            
+        parts.append(f"Suggest {style_name} names for ALL {len(objects_info)} objects listed above.")
+        parts.append("Return as a list, one name per line in the same order as the objects.")
+        
+        if hint_text:
+            parts.append(hint_text)
+        if instructions_text:
+            parts.append(instructions_text)
+            
+        parts.append("Return ONLY the names, one per line, no numbering or other text.")
+        
+        prompt = "\n".join(parts)
         
         return prompt
     

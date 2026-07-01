@@ -1,5 +1,12 @@
 """AI providers package with factory for creating provider instances."""
 
+if "BaseAIProvider" in locals():
+    import importlib
+    from . import base_provider
+    from . import providers
+    importlib.reload(base_provider)
+    importlib.reload(providers)
+
 from typing import Dict, Type, List, Optional
 from .base_provider import BaseAIProvider, AIResponse, AIBatchResponse
 from .providers import (
@@ -111,7 +118,22 @@ def create_provider_from_preferences(prefs, scene=None) -> BaseAIProvider:
         if scene_props.use_object_hint:
             use_object_hint = True
             object_hint = scene_props.object_hint
+            
+    # Determine custom instructions: Scene-level takes priority, fall back to preferences
+    use_custom_instructions = prefs.use_custom_instructions if hasattr(prefs, 'use_custom_instructions') else False
+    custom_instructions = prefs.custom_instructions if hasattr(prefs, 'custom_instructions') else ''
     
+    # Check for scene-level override
+    if scene is not None and hasattr(scene, 'obj_namer'):
+        scene_props = scene.obj_namer
+        if scene_props.use_custom_instructions:
+            use_custom_instructions = True
+            custom_instructions = scene_props.custom_instructions
+    
+    all_scene_names = []
+    if scene is not None:
+        all_scene_names = [o.name for o in scene.objects]
+        
     config = {
         'naming_style': prefs.naming_style if hasattr(prefs, 'naming_style') else 'descriptive',
         'timeout': prefs.api_timeout,
@@ -119,6 +141,14 @@ def create_provider_from_preferences(prefs, scene=None) -> BaseAIProvider:
         'custom_prompt': prefs.custom_prompt if hasattr(prefs, 'custom_prompt') else '',
         'use_object_hint': use_object_hint,
         'object_hint': object_hint,
+        'use_custom_instructions': use_custom_instructions,
+        'custom_instructions': custom_instructions,
+        'include_current_name': prefs.include_current_name if hasattr(prefs, 'include_current_name') else True,
+        'include_all_names': prefs.include_all_names if hasattr(prefs, 'include_all_names') else False,
+        'include_dimensions': prefs.include_dimensions if hasattr(prefs, 'include_dimensions') else False,
+        'include_collections': prefs.include_collections if hasattr(prefs, 'include_collections') else False,
+        'include_materials': prefs.include_materials if hasattr(prefs, 'include_materials') else False,
+        'all_scene_names': all_scene_names,
     }
     
     # Add provider-specific configuration
